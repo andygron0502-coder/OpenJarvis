@@ -67,6 +67,12 @@ stack with `mss`/`Pillow` fallbacks on other platforms. Adds the
 
 ### Fixed
 
+**`jarvis serve` and `jarvis gui` hung at startup when the speech model could
+not be downloaded.** Speech-to-text discovery loads Faster-Whisper, fetching
+its weights on first run, and did so before the port was bound. Discovery now
+runs in the background; `/v1/speech/health` reports `loading: true` until it
+finishes, and the interface re-checks until then.
+
 **Apple Silicon energy was never measured, only modelled.**
 `telemetry/energy_apple.py` imported `AppleSiliconMonitor` from
 `zeus.device.soc.apple`; no such class has ever existed there. The import

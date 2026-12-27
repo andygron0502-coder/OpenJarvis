@@ -1003,6 +1003,10 @@ async def transcribe_speech(request: Request):
     """Transcribe uploaded audio to text."""
     backend = getattr(request.app.state, "speech_backend", None)
     if backend is None:
+        if getattr(request.app.state, "speech_backend_loading", False):
+            raise HTTPException(
+                status_code=503, detail="Speech backend is still loading"
+            )
         raise HTTPException(status_code=501, detail="Speech backend not configured")
 
     form = await request.form()
@@ -1054,6 +1058,12 @@ async def speech_health(request: Request):
     """Check if a speech backend is available."""
     backend = getattr(request.app.state, "speech_backend", None)
     if backend is None:
+        if getattr(request.app.state, "speech_backend_loading", False):
+            return {
+                "available": False,
+                "loading": True,
+                "reason": "Speech backend is still loading",
+            }
         return {"available": False, "reason": "No speech backend configured"}
     try:
         available = backend.health()

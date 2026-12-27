@@ -22,7 +22,6 @@ import { useAppStore, type ThemeMode } from '../lib/store';
 import { deviceTimeZone, listTimeZones, resolveTimeZone, utcOffsetLabel } from '../lib/timezone';
 import {
   checkHealth,
-  fetchSpeechHealth,
   fetchTtsHealth,
   getMemoryStats,
   getInferenceSource,
@@ -36,6 +35,7 @@ import {
   type InferenceSource,
   type MemoryStats,
 } from '../lib/api';
+import { watchSpeechHealth } from '../lib/speech-health';
 import { isAutoUpdateDisabled, setAutoUpdateDisabled } from '../components/Desktop/UpdateChecker';
 
 const CLOUD_KEY_STATUS_CHANGED = 'openjarvis-cloud-key-status-changed';
@@ -395,13 +395,12 @@ export function SettingsPage() {
 
   useEffect(() => {
     checkHealth().then(setHealthy);
-    fetchSpeechHealth()
-      .then((h) => setSpeechBackendAvailable(h.available))
-      .catch(() => setSpeechBackendAvailable(false));
     fetchTtsHealth()
       .then((h) => setTtsBackend(h))
       .catch(() => setTtsBackend({ available: false }));
   }, []);
+
+  useEffect(() => watchSpeechHealth(setSpeechBackendAvailable), []);
 
   const showSaved = () => {
     setSaved(true);

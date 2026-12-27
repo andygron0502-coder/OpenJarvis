@@ -388,6 +388,7 @@ export interface TranscriptionResult {
 
 export interface SpeechHealth {
   available: boolean;
+  loading?: boolean;
   backend?: string;
   reason?: string;
 }

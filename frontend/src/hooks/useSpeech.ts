@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { transcribeAudio, fetchSpeechHealth } from '../lib/api';
+import { transcribeAudio } from '../lib/api';
+import { watchSpeechHealth } from '../lib/speech-health';
 
 export type SpeechState = 'idle' | 'recording' | 'transcribing';
 
@@ -12,11 +13,7 @@ export function useSpeech() {
   const streamRef = useRef<MediaStream | null>(null);
 
   // Check if speech backend is available on mount
-  useEffect(() => {
-    fetchSpeechHealth()
-      .then((health) => setAvailable(health.available))
-      .catch(() => setAvailable(false));
-  }, []);
+  useEffect(() => watchSpeechHealth(setAvailable), []);
 
   const startRecording = useCallback(async (): Promise<void> => {
     setError(null);

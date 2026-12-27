@@ -305,3 +305,30 @@ def test_channel_system_receives_remote_security_primitives(tmp_path, monkeypatc
     assert system.capability_policy is policy
     assert system.rate_limiter is limiter
     assert system.audit_logger is audit
+
+
+def test_serve_starts_while_speech_discovery_is_stalled(tmp_path, monkeypatch):
+    """A stalled speech model download must not keep the server from starting."""
+    import threading
+
+    started = threading.Event()
+    release = threading.Event()
+    returned_early = []
+
+    def stalled(_config):
+        started.set()
+        returned_early.append(not release.wait(20))
+
+    monkeypatch.setattr("openjarvis.speech._discovery.get_speech_backend", stalled)
+    try:
+        result = _run_serve(
+            tmp_path,
+            monkeypatch,
+            build_spy=MagicMock(),
+            set_system_spy=MagicMock(),
+        )
+        assert result.exit_code == 0, result.output
+        assert started.wait(5)
+        assert not returned_early, "serve waited for speech discovery"
+    finally:
+        release.set()

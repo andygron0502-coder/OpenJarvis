@@ -568,17 +568,6 @@ def serve(
         )
         _wire_system.wire_channel(channel_bridge)
 
-    # Set up speech backend
-    speech_backend = None
-    try:
-        from openjarvis.speech._discovery import get_speech_backend
-
-        speech_backend = get_speech_backend(config)
-        if speech_backend:
-            console.print(f"  Speech: [cyan]{speech_backend.backend_id}[/cyan]")
-    except Exception as exc:
-        logger.debug("Speech backend discovery failed: %s", exc)
-
     # Create app
     from openjarvis.server.app import create_app
 
@@ -789,7 +778,6 @@ def serve(
         memory_backend=memory_backend,
         own_memory_backend=memory_backend is not None,
         memory_service=memory_service,
-        speech_backend=speech_backend,
         agent_manager=agent_manager,
         agent_scheduler=agent_scheduler,
         mcp_tools=managed_mcp_tools,
@@ -801,6 +789,12 @@ def serve(
         webhook_config=webhook_config,
         cors_origins=cors_origins,
     )
+
+    # Discovery may download and load a speech model, so it must not delay
+    # binding the port.
+    from openjarvis.server.speech_startup import start_speech_discovery
+
+    start_speech_discovery(app, config)
 
     console.print(
         f"[green]Starting OpenJarvis API server[/green]\n"
